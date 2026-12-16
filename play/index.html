@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1920">
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; script-src 'sha256-YRzCSTENoZOu3Y3xyPmjiKQ7S2CFDngYmIFo3oj6RQM=' 'sha256-FXbw5h4PBcCpNJV600eWD1EVmn5yPHwbkyRPHHoBQNQ=' 'sha256-1VYMXPQVLiT8QX2IFT3JZ33AIIcj7w0+GLR74ylJaVo=' https://accounts.google.com/gsi/client">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; script-src 'sha256-YRzCSTENoZOu3Y3xyPmjiKQ7S2CFDngYmIFo3oj6RQM=' 'sha256-FXbw5h4PBcCpNJV600eWD1EVmn5yPHwbkyRPHHoBQNQ=' 'sha256-XQzxu5pfur9CCtI7iYaf67x3QnMa1XA7xcVWoipucyQ=' https://accounts.google.com/gsi/client">
 <script>
 (function(){
   try{
@@ -8517,7 +8517,7 @@ try{
 <button id="btn-show-results" class="hx-btn hx-btn-opaco" data-onclick="toggleBoardView(false)">
   <span class="hxb-label">Show results</span>
 </button>
-<div id="build-version-badge" data-onclick="targhettaPremuta()" style="position:fixed;bottom:14px;right:18px;z-index:301;font-family:'Marcellus SC','Marcellus',serif;font-size:12.5px;color:#fff;opacity:0.2;pointer-events:auto;user-select:none;cursor:var(--cursore);">v0.83.13</div>
+<div id="build-version-badge" data-onclick="targhettaPremuta()" style="position:fixed;bottom:14px;right:18px;z-index:301;font-family:'Marcellus SC','Marcellus',serif;font-size:12.5px;color:#fff;opacity:0.2;pointer-events:auto;user-select:none;cursor:var(--cursore);">v0.83.14</div>
 <button id="settings-btn" data-onclick="openSettingsModal()" aria-label="Settings"><img alt="" draggable="false"></button>
 <button id="report-btn" data-onclick="apriReport()" aria-label="Report player"><img alt="" draggable="false"></button>
 <button id="sticker-btn" type="button" data-onclick="stickerApriChiudi()" aria-label="Send a sticker"><img alt="" draggable="false"></button>
@@ -11226,7 +11226,11 @@ function _cartaSconosciuta(owner, i){
 
 function _livelloDiRete(owner, entry){
   if(!PARTITA_RETE) return null;
-  if(owner === PARTITA_RETE.io) return null;
+  if(owner === PARTITA_RETE.io){
+    const evocati = PARTITA_RETE.livelliEvocati;
+    const ev = evocati && entry ? evocati[entry.slug] : undefined;
+    return (typeof ev === 'number' && ev > 0) ? ev : null;
+  }
   const mappa = PARTITA_RETE.livelliAvversario;
   const sua = mappa && entry ? mappa[entry.slug] : undefined;
   if(typeof sua === 'number' && sua > 0) return sua;
@@ -31568,6 +31572,12 @@ function evocaNelMazzoDalFoglio(card, eff){
   const chi = (eff.chi === 'opponent') ? 3 - suo : suo;
   const mazzo = chi === 1 ? G.p1Deck : G.p2Deck;
   if(!mazzo) return false;
+  const liv = Math.max(1, Math.min(4, (card && card.level) || 1));
+  if(PARTITA_RETE){
+    const tabella = (chi === PARTITA_RETE.io) ? 'livelliEvocati' : 'livelliAvversario';
+    if(!PARTITA_RETE[tabella]) PARTITA_RETE[tabella] = {};
+    if(entry.slug) PARTITA_RETE[tabella][entry.slug] = liv;
+  }
   const n = _evocateNelMazzo++;
   let nuova;
   if(PARTITA_RETE && chi !== PARTITA_RETE.io){
@@ -31575,7 +31585,7 @@ function evocaNelMazzoDalFoglio(card, eff){
   } else if(PARTITA_RETE){
     nuova = _cartaDaIdRete(entry.id, chi, 'e' + n);
   } else {
-    nuova = _makeCardDbCard(entry, chi);
+    nuova = _makeCardDbCard((typeof cartaAlLivello === 'function') ? cartaAlLivello(entry, liv) : entry, chi);
     nuova.id = entry.id + '-' + chi + '-e' + n;
     nuova.baseId = entry.id;
   }
